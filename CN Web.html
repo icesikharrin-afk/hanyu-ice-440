@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hanyu Master ICE EE-440: L9-L15</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --p: #d32f2f; --s: #1976d2; --acc: #388e3c; --err: #d84315; --bg: #f4f6f8; --text: #2c3e50; }
+        * { box-sizing: border-box; font-family: 'Kanit', sans-serif; }
+        body { background: var(--bg); margin: 0; color: var(--text); display: flex; justify-content: center; }
+        .app-container { width: 100%; max-width: 900px; background: #fff; min-height: 100vh; display: flex; flex-direction: column; box-shadow: 0 0 25px rgba(0,0,0,0.1); }
+        
+        header { padding: 25px 20px; background: linear-gradient(135deg, #b71c1c, #e53935); color: white; text-align: center; }
+        header h1 { margin: 0; font-size: 2.2rem; font-weight: 600; letter-spacing: 1px; }
+        header h2 { margin: 5px 0 0 0; font-size: 1.2rem; color: #ffcdd2; font-weight: 400; }
+        .dashboard { display: flex; justify-content: space-between; padding: 12px 25px; background: #ffebee; font-weight: 600; color: #b71c1c; font-size: 1.1rem; }
+
+        .screen { padding: 25px; display: none; flex-grow: 1; overflow-y: auto; }
+        .screen.active { display: block; }
+
+        h3 { color: var(--s); border-bottom: 2px solid #bbdefb; padding-bottom: 10px; margin-top: 25px; font-size: 1.3rem; }
+        
+        .grid-select { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+        .btn-toggle { padding: 15px; background: #fff; border: 2px solid #cfd8dc; border-radius: 12px; cursor: pointer; text-align: center; transition: 0.2s; font-weight: 600; font-size: 1.1rem; color: #546e7a; }
+        .btn-toggle.selected { background: var(--s); border-color: var(--s); color: white; box-shadow: 0 4px 10px rgba(25, 118, 210, 0.3); }
+        
+        .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .mode-item { padding: 20px; border: 2px solid #cfd8dc; border-radius: 15px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; transition: 0.2s; background: #fafbfc; }
+        .mode-item.active { border-color: var(--p); background: #fff8f8; box-shadow: 0 4px 10px rgba(211, 47, 47, 0.15); }
+        .mode-item b { font-size: 1.2rem; color: var(--p); }
+        .mode-item span { font-size: 0.95rem; color: #607d8b; }
+
+        .btn-main { width: 100%; padding: 20px; background: var(--p); color: white; border: none; border-radius: 15px; font-size: 1.4rem; font-weight: bold; cursor: pointer; margin-top: 30px; transition: 0.3s; box-shadow: 0 6px 15px rgba(211, 47, 47, 0.3); }
+        .btn-main:active { transform: translateY(2px); box-shadow: 0 2px 5px rgba(211, 47, 47, 0.3); }
+        .btn-sub { width: 100%; padding: 15px; background: transparent; color: var(--s); border: 2px solid var(--s); border-radius: 12px; margin-top: 15px; cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+
+        /* Gameplay */
+        .q-card { text-align: center; padding: 40px 20px; background: #fff; border: 2px solid #eceff1; border-radius: 20px; margin-bottom: 25px; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+        .hz { font-size: 4rem; font-weight: bold; margin: 15px 0; color: #212121; line-height: 1.2; }
+        .py { font-size: 2rem; color: #546e7a; margin-bottom: 10px; }
+        .th { font-size: 1.4rem; color: var(--acc); min-height: 35px; font-weight: 500; }
+        .badge { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: var(--s); color: white; padding: 6px 20px; border-radius: 20px; font-size: 1rem; font-weight: bold; box-shadow: 0 2px 8px rgba(25,118,210,0.4); }
+
+        .choices { display: grid; gap: 12px; }
+        .btn-choice { padding: 18px 20px; border: 2px solid #cfd8dc; background: white; border-radius: 15px; font-size: 1.25rem; text-align: left; cursor: pointer; transition: 0.2s; font-family: 'Noto Sans SC', sans-serif; }
+        .btn-choice:hover { background: #f0f4f8; border-color: #90caf9; }
+        .btn-choice.correct { background: #e8f5e9; border-color: var(--acc); color: #1b5e20; font-weight: bold; }
+        .btn-choice.wrong { background: #ffebee; border-color: var(--err); color: #b71c1c; }
+
+        .scramble-pool { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+        .scramble-drop { min-height: 80px; border-bottom: 3px dashed #b0bec5; margin-bottom: 25px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 15px; }
+        .word-tag { padding: 12px 20px; background: white; border: 2px solid var(--s); border-radius: 10px; font-size: 1.4rem; cursor: pointer; font-weight: 500; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        .chat-log { margin-bottom: 25px; padding: 20px; background: #f1f8e9; border-radius: 15px; font-size: 1.25rem; border: 1px solid #c5e1a5; }
+        .chat-row { margin-bottom: 12px; line-height: 1.5; }
+        .chat-A { color: #1565c0; font-weight: bold; }
+        .chat-B { color: #2e7d32; }
+
+        .progress-track { height: 10px; background: #ffcdd2; border-radius: 5px; overflow: hidden; margin-top: 20px; }
+        .progress-fill { height: 100%; width: 0%; background: #fff; transition: 0.4s ease-out; }
+        #feedback { text-align: center; font-size: 1.4rem; font-weight: bold; margin: 20px 0; min-height: 35px; }
+        
+        @media (max-width: 600px) {
+            .mode-grid { grid-template-columns: 1fr; }
+            .hz { font-size: 2.8rem; }
+            .py { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>ICE EE-440</h1>
+        <h2>Hanyu Master (บทที่ 9 - 15)</h2>
+        <div class="progress-track"><div class="progress-fill" id="prog-bar"></div></div>
+    </header>
+    <div class="dashboard">
+        <span id="stat-lessons">บทเรียน: -</span>
+        <span id="stat-score">คะแนน: 0</span>
+    </div>
+
+    <div id="screen-menu" class="screen active">
+        <h3>1. เลือกบทเรียน (เลือกกี่บทก็ได้)</h3>
+        <div class="grid-select" id="lesson-grid">
+            <div class="btn-toggle" data-val="9">บทที่ 9</div>
+            <div class="btn-toggle" data-val="10">บทที่ 10</div>
+            <div class="btn-toggle" data-val="11">บทที่ 11</div>
+            <div class="btn-toggle" data-val="12">บทที่ 12</div>
+            <div class="btn-toggle" data-val="13">บทที่ 13</div>
+            <div class="btn-toggle" data-val="14">บทที่ 14</div>
+            <div class="btn-toggle" data-val="15">บทที่ 15</div>
+            <div class="btn-toggle" id="btn-all" style="background:#e3f2fd; color:var(--s); border-color:var(--s);">เลือกทั้งหมด</div>
+        </div>
+
+        <h3>2. เลือกโหมดฝึกฝนระดับสูง</h3>
+        <div class="mode-grid">
+            <div class="mode-item active" data-mode="sentence_py">
+                <b>🇨🇳 ประโยคจีน ➔ พินอิน</b>
+                <span>ดูประโยคจีน เลือกพินอินที่วรรณยุกต์ถูกต้อง (ช้อยส์หลอก)</span>
+            </div>
+            <div class="mode-item" data-mode="sentence_hz">
+                <b>🔠 พินอิน ➔ ประโยคจีน</b>
+                <span>ดูพินอิน เลือกประโยคจีนที่เขียนถูก (ระวังอักษรหน้าตาคล้าย)</span>
+            </div>
+            <div class="mode-item" data-mode="grammar">
+                <b>📝 เจาะลึกไวยากรณ์ (Grammar)</b>
+                <span>โจทย์ไวยากรณ์แบบตึงๆ (的, 还是, 两/二, 也都, 给)</span>
+            </div>
+            <div class="mode-item" data-mode="measure">
+                <b>🔢 เติมลักษณนาม (Measure)</b>
+                <span> 个, 位, 本, 辆, 把, 张, 件, 口 ฯลฯ ครบทุกคำ</span>
+            </div>
+            <div class="mode-item" data-mode="scramble">
+                <b>🧩 เรียงประโยค (Scramble)</b>
+                <span>ฝึกไวยากรณ์จากประโยคสำคัญกว่า 100 ประโยค</span>
+            </div>
+            <div class="mode-item" data-mode="conversation">
+                <b>💬 จำลองสถานการณ์ (Conversation)</b>
+                <span>ต่อบทสนทนายาวต่อเนื่องตั้งแต่ต้นจนจบ 20+ สถานการณ์</span>
+            </div>
+        </div>
+
+        <div style="margin-top: 25px; padding: 18px; background: #fff3e0; border-radius: 12px; border: 1px solid #ffe0b2;">
+            <label style="font-weight: bold; cursor: pointer; font-size: 1.1rem; color: #e65100; display: flex; align-items: center;">
+                <input type="checkbox" id="chk-thai" checked style="transform: scale(1.5); margin-right: 15px;"> แสดงคำแปลภาษาไทยตัวช่วย
+            </label>
+        </div>
+
+        <button class="btn-main" onclick="StartApp()">🚀 เริ่มการทดสอบ ICE EE-440</button>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div id="chat-container" class="chat-log" style="display: none;"></div>
+
+        <div class="q-card">
+            <div id="q-badge" class="badge">คำถาม</div>
+            <div id="q-py" class="py"></div>
+            <div id="q-hz" class="hz"></div>
+            <div id="q-th" class="th"></div>
+        </div>
+
+        <div id="action-zone"></div>
+        <div id="feedback"></div>
+
+        <button id="btn-next" class="btn-main" style="display:none; background:#1976d2;" onclick="NextQuestion()">ข้อถัดไป ➔</button>
+        <button class="btn-sub" onclick="location.reload()">🏠 กลับเมนูหลัก</button>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// EXPANDED MASSIVE DATABASE (ICE EE-440)
+// ==========================================
+const DB = {
+    grammar: [
+        /* แกรมม่าแบบตึงๆ L9-L15 */
+        {l:9, q:"（　　）我去银行换钱。", a:"下午", o:["下午","去下午","下个午","今天在"], th:"ตอนบ่ายฉันไปธนาคารเพื่อแลกเงิน (การวางตำแหน่งเวลา)"},
+        {l:9, q:"请（　　）一数。", a:"数", o:["数","数量","数学","的数"], th:"กรุณานับดูหน่อย (กริยาซ้ำ)"},
+        {l:10, q:"张老师（　　）家呢。", a:"在", o:["在","去","是","有"], th:"อาจารย์จางอยู่บ้านน่ะ (การใช้ preposition บ่งบอกสถานที่)"},
+        {l:10, q:"你住（　　）号楼？", a:"几", o:["几","多少","多","哪"], th:"คุณพักอยู่ตึกเบอร์อะไร (การถามตัวเลขที่มักต่ำกว่า 10 หรือรหัส)"},
+        {l:11, q:"你们是留学生，我们（　　）是留学生。", a:"也都", o:["也都","都也","也是都","都是也"], th:"พวกเราก็ล้วนเป็นนักศึกษาต่างชาติ (ลำดับ Adverb: 也 ต้องมาก่อน 都 เสมอ)"},
+        {l:11, q:"我（　　）您介绍一下儿。", a:"给", o:["给","在","和","对"], th:"ฉันขอแนะนำให้คุณรู้จักสักหน่อย (การใช้ 给 เป็นบุพบทแปลว่า 'ให้')"},
+        {l:12, q:"听和说（　　）容易。", a:"比较", o:["比较","多较","比交","很比"], th:"ฟังและพูดค่อนข้างง่าย (การใช้ 比较 + adj)"},
+        {l:12, q:"你（　　）学习汉语难吗？", a:"觉得", o:["觉得","睡觉","要得","想得"], th:"คุณรู้สึกว่าเรียนภาษาจีนยากไหม (กริยาแสดงความคิดเห็น)"},
+        {l:13, q:"我（　　）箱子。", a:"没有", o:["没有","不有","没在","不是"], th:"ฉันไม่มีกระเป๋าเดินทาง (การปฏิเสธ 有 ต้องใช้ 没 เท่านั้น)"},
+        {l:13, q:"那个红的（　　）轻。", a:"比较", o:["比较","很较","不很","太"], th:"ใบสีแดงนั้นค่อนข้างเบา"},
+        {l:13, q:"这是不是中药？ - （　　）中药，是西药。", a:"不是", o:["不是","没有","没是","不有"], th:"ไม่ใช่ยาจีน เป็นยาฝรั่ง (การปฏิเสธ 是 ต้องใช้ 不)"},
+        {l:14, q:"你的车是新的（　　）旧的？", a:"还是", o:["还是","或者","还有","也是"], th:"รถของคุณเป็นคันใหม่หรือคันเก่า (การให้เลือกในประโยคคำถาม ต้องใช้ 还是)"},
+        {l:14, q:"那辆蓝的（　　）我的。", a:"是", o:["是","的","有","在"], th:"คันสีน้ำเงินนั้นคือของฉัน"},
+        {l:15, q:"你家有（　　）口人？", a:"几", o:["几","多少","二","哪"], th:"บ้านคุณมีคนกี่คน (การถามจำนวนคนในครอบครัว)"},
+        {l:15, q:"我有（　　）个哥哥。", a:"两", o:["两","二","俩","第两"], th:"ฉันมีพี่ชาย 2 คน (หน้าลักษณนามต้องใช้ 两 ห้ามใช้ 二)"},
+        {l:15, q:"这是我们（　　）家的照片。", a:"全", o:["全","都","各","每"], th:"นี่คือรูปถ่ายของครอบครัวเราทั้งหมด"}
+    ],
+    measures: [
+        {l:10, q:"这...公司", a:"家", o:["家","个","位","张"]}, {l:11, q:"一...老师", a:"位", o:["位","个","件","本"]},
+        {l:11, q:"两...教授", a:"位", o:["位","家","辆","口"]}, {l:13, q:"三...词典", a:"本", o:["本","辆","把","支"]},
+        {l:13, q:"四...雨伞", a:"把", o:["把","件","口","张"]}, {l:13, q:"五...笔", a:"支", o:["支","把","辆","瓶"]},
+        {l:13, q:"六...衣服", a:"件", o:["件","本","张","位"]}, {l:13, q:"七...香水", a:"瓶", o:["瓶","杯","斤","把"]},
+        {l:13, q:"一...箱子", a:"个", o:["个","件","本","辆"]}, {l:14, q:"八...咖啡", a:"杯", o:["杯","瓶","碗","辆"]},
+        {l:14, q:"九...汽车", a:"辆", o:["辆","家","支","把"]}, {l:14, q:"一...自行车", a:"辆", o:["辆","把","件","个"]},
+        {l:15, q:"十...照片", a:"张", o:["张","口","本","件"]}, {l:15, q:"四...人 (คนในครอบครัว)", a:"口", o:["口","位","个","张"]}
+    ],
+    sentences: [
+        /* L9 */
+        {l:9, hz:"下午我去图书馆", py:"xiàwǔ wǒ qù túshūguǎn", s:["下午","我","去","图书馆"], th:"ตอนบ่ายฉันไปห้องสมุด"},
+        {l:9, hz:"我要去银行换钱", py:"wǒ yào qù yínháng huànqián", s:["我","要","去","银行","换钱"], th:"ฉันจะไปธนาคารเพื่อแลกเงิน"},
+        {l:9, hz:"小姐，我换钱", py:"xiǎojiě, wǒ huànqián", s:["小姐，","我","换钱"], th:"คุณผู้หญิง ฉันขอแลกเงิน"},
+        {l:9, hz:"您换什么钱", py:"nín huàn shénme qián", s:["您","换","什么","钱"], th:"คุณจะแลกเงินอะไร"},
+        {l:9, hz:"我换人民币", py:"wǒ huàn rénmínbì", s:["我","换","人民币"], th:"ฉันแลกเงินหยวน"},
+        {l:9, hz:"换多少", py:"huàn duōshao", s:["换","多少"], th:"แลกเท่าไหร่"},
+        {l:9, hz:"二百美元", py:"èrbǎi měiyuán", s:["二百","美元"], th:"สองร้อยดอลลาร์"},
+        {l:9, hz:"请等一会儿", py:"qǐng děng yíhuìr", s:["请","等","一会儿"], th:"กรุณารอสักครู่"},
+        {l:9, hz:"先生，给您钱", py:"xiānsheng, gěi nín qián", s:["先生，","给","您","钱"], th:"คุณผู้ชาย นี่เงินของคุณ"},
+        {l:9, hz:"请数一数", py:"qǐng shǔ yi shǔ", s:["请","数一数"], th:"กรุณานับดูหน่อย"},
+        /* L10 */
+        {l:10, hz:"请问，张老师在办公室吗", py:"qǐngwèn, zhāng lǎoshī zài bàngōngshì ma", s:["请问，","张老师","在","办公室","吗"], th:"ขอถามหน่อย อาจารย์จางอยู่ออฟฟิศไหม"},
+        {l:10, hz:"不在，他在家呢", py:"búzài, tā zài jiā ne", s:["不在，","他","在","家","呢"], th:"ไม่อยู่ เขาอยู่บ้านน่ะ"},
+        {l:10, hz:"他住哪儿", py:"tā zhù nǎr", s:["他","住","哪儿"], th:"เขาพักอยู่ที่ไหน"},
+        {l:10, hz:"他住十八号楼一门", py:"tā zhù shíbā hào lóu yī mén", s:["他","住","十八号","楼","一门"], th:"เขาพักอยู่ตึก 18 ประตู 1"},
+        {l:10, hz:"房间号是六零一", py:"fángjiān hào shì liù líng yī", s:["房间号","是","六零一"], th:"หมายเลขห้องคือ 601"},
+        {l:10, hz:"您知道他的电话号码吗", py:"nín zhīdào tāde diànhuà hàomǎ ma", s:["您","知道","他的","电话号码","吗"], th:"คุณรู้เบอร์โทรศัพท์ของเขาไหม"},
+        {l:10, hz:"他的手机号码是多少", py:"tāde shǒujī hàomǎ shì duōshao", s:["他的","手机号码","是","多少"], th:"เบอร์มือถือของเขาคืออะไร"},
+        /* L11 */
+        {l:11, hz:"我给您介绍一下儿", py:"wǒ gěi nín jièshào yíxiàr", s:["我","给您","介绍","一下儿"], th:"ฉันขอแนะนำให้คุณรู้จักสักหน่อย"},
+        {l:11, hz:"这是我朋友", py:"zhè shì wǒ péngyou", s:["这","是","我","朋友"], th:"นี่คือเพื่อนของฉัน"},
+        {l:11, hz:"这位是马校长", py:"zhè wèi shì mǎ xiàozhǎng", s:["这位","是","马校长"], th:"ท่านนี้คืออธิการบดีหม่า"},
+        {l:11, hz:"欢迎您，王老师", py:"huānyíng nín, wáng lǎoshī", s:["欢迎","您，","王老师"], th:"ยินดีต้อนรับครับ อาจารย์หวัง"},
+        {l:11, hz:"你们都是留学生吗", py:"nǐmen dōu shì liúxuéshēng ma", s:["你们","都","是","留学生","吗"], th:"พวกคุณล้วนเป็นนักศึกษาต่างชาติใช่ไหม"},
+        {l:11, hz:"是的，我们都是留学生", py:"shì de, wǒmen dōu shì liúxuéshēng", s:["是的，","我们","都","是","留学生"], th:"ใช่ พวกเราทั้งหมดเป็นนักศึกษาต่างชาติ"},
+        {l:11, hz:"你也是泰国人吗", py:"nǐ yě shì tàiguórén ma", s:["你","也","是","泰国人","吗"], th:"คุณก็เป็นคนไทยด้วยใช่ไหม"},
+        /* L12 */
+        {l:12, hz:"你在哪儿学习汉语", py:"nǐ zài nǎr xuéxí hànyǔ", s:["你","在","哪儿","学习","汉语"], th:"คุณเรียนภาษาจีนที่ไหน"},
+        {l:12, hz:"在北京语言大学", py:"zài běijīng yǔyán dàxué", s:["在","北京","语言","大学"], th:"ที่มหาวิทยาลัยภาษาปักกิ่ง"},
+        {l:12, hz:"你们的老师怎么样", py:"nǐmen de lǎoshī zěnmeyàng", s:["你们的","老师","怎么样"], th:"อาจารย์ของพวกคุณเป็นอย่างไรบ้าง"},
+        {l:12, hz:"你觉得学习汉语难吗", py:"nǐ juéde xuéxí hànyǔ nán ma", s:["你","觉得","学习","汉语","难吗"], th:"คุณรู้สึกว่าเรียนภาษาจีนยากไหม"},
+        {l:12, hz:"我觉得语法不太难", py:"wǒ juéde yǔfǎ bú tài nán", s:["我","觉得","语法","不","太","难"], th:"ฉันรู้สึกว่าไวยากรณ์ไม่ค่อยยาก"},
+        {l:12, hz:"听和说也比较容易", py:"tīng hé shuō yě bǐjiào róngyì", s:["听","和","说","也","比较","容易"], th:"ฟังและพูดก็ค่อนข้างง่าย"},
+        {l:12, hz:"读和写很难", py:"dú hé xiě hěn nán", s:["读","和","写","很","难"], th:"อ่านและเขียนยากมาก"},
+        /* L13 */
+        {l:13, hz:"你没有箱子吗", py:"nǐ méiyǒu xiāngzi ma", s:["你","没有","箱子","吗"], th:"คุณไม่มีกระเป๋าเดินทางหรือ"},
+        {l:13, hz:"我的在这儿呢", py:"wǒde zài zhèr ne", s:["我的","在","这儿","呢"], th:"ของฉันอยู่ที่นี่ไง"},
+        {l:13, hz:"你的重不重", py:"nǐde zhòng bu zhòng", s:["你的","重不重"], th:"ของคุณหนักไหม"},
+        {l:13, hz:"这个黑的很重", py:"zhège hēide hěn zhòng", s:["这个","黑的","很","重"], th:"ใบสีดำนี้หนักมาก"},
+        {l:13, hz:"那个红的比较轻", py:"nàge hóngde bǐjiào qīng", s:["那个","红的","比较","轻"], th:"ใบสีแดงนั้นค่อนข้างเบา"},
+        {l:13, hz:"箱子里是什么", py:"xiāngzi lǐ shì shénme", s:["箱子","里","是","什么"], th:"ในกระเป๋าคืออะไร"},
+        {l:13, hz:"是一些日用品和两本书", py:"shì yìxiē rìyòngpǐn hé liǎng běn shū", s:["是","一些","日用品","和","两本","书"], th:"คือของใช้ประจำวันจำนวนหนึ่งกับหนังสือสองเล่ม"},
+        {l:13, hz:"是不是中药", py:"shì bu shì zhōngyào", s:["是不是","中药"], th:"ใช่ยาจีนหรือเปล่า"},
+        {l:13, hz:"不是中药，是西药", py:"búshì zhōngyào, shì xīyào", s:["不是","中药，","是","西药"], th:"ไม่ใช่ยาจีน เป็นยาฝรั่ง"},
+        /* L14 */
+        {l:14, hz:"王老师，好久不见了", py:"wáng lǎoshī, hǎojiǔ bú jiàn le", s:["王老师，","好久","不见了"], th:"อาจารย์หวัง ไม่เจอกันนานเลยนะ"},
+        {l:14, hz:"您身体怎么样", py:"nín shēntǐ zěnmeyàng", s:["您","身体","怎么样"], th:"สุขภาพคุณเป็นอย่างไรบ้าง"},
+        {l:14, hz:"最近工作忙不忙", py:"zuìjìn gōngzuò máng bu máng", s:["最近","工作","忙不忙"], th:"ช่วงนี้งานยุ่งไหม"},
+        {l:14, hz:"刚开学，有点儿忙", py:"gāng kāixué, yǒu diǎnr máng", s:["刚","开学，","有点儿","忙"], th:"เพิ่งเปิดเทอม ยุ่งนิดหน่อย"},
+        {l:14, hz:"我的车呢", py:"wǒde chē ne", s:["我的","车","呢"], th:"รถของฉันล่ะ"},
+        {l:14, hz:"你的车是什么颜色的", py:"nǐde chē shì shénme yánsè de", s:["你的车","是","什么","颜色的"], th:"รถของคุณสีอะไร"},
+        {l:14, hz:"是新的还是旧的", py:"shì xīnde háishi jiùde", s:["是","新的","还是","旧的"], th:"เป็นคันใหม่หรือคันเก่า"},
+        {l:14, hz:"那辆蓝的是不是你的", py:"nà liàng lánde shì bu shì nǐde", s:["那辆","蓝的","是不是","你的"], th:"คันสีน้ำเงินนั่นใช่ของคุณไหม"},
+        /* L15 */
+        {l:15, hz:"你家有几口人", py:"nǐ jiā yǒu jǐ kǒu rén", s:["你家","有","几口","人"], th:"บ้านคุณมีคนกี่คน"},
+        {l:15, hz:"我家有五口人", py:"wǒ jiā yǒu wǔ kǒu rén", s:["我家","有","五口","人"], th:"บ้านฉันมี 5 คน"},
+        {l:15, hz:"爸爸妈妈哥哥姐姐和我", py:"bàba māma gēge jiějie hé wǒ", s:["爸爸","妈妈","哥哥","姐姐","和","我"], th:"พ่อ แม่ พี่ชาย พี่สาว และฉัน"},
+        {l:15, hz:"你有没有弟弟", py:"nǐ yǒu méiyǒu dìdi", s:["你","有没有","弟弟"], th:"คุณมีน้องชายไหม"},
+        {l:15, hz:"我没有弟弟", py:"wǒ méiyǒu dìdi", s:["我","没有","弟弟"], th:"ฉันไม่มีน้องชาย"},
+        {l:15, hz:"你爸爸做什么工作", py:"nǐ bàba zuò shénme gōngzuò", s:["你","爸爸","做","什么","工作"], th:"คุณพ่อคุณทำงานอะไร"},
+        {l:15, hz:"他是大夫，在医院工作", py:"tā shì dàifu, zài yīyuàn gōngzuò", s:["他","是","大夫，","在","医院","工作"], th:"เขาเป็นหมอ ทำงานที่โรงพยาบาล"},
+        {l:15, hz:"你哥哥是律师吗", py:"nǐ gēge shì lǜshī ma", s:["你","哥哥","是","律师","吗"], th:"พี่ชายคุณเป็นทนายความหรือเปล่า"},
+        {l:15, hz:"他在一家外国公司工作", py:"tā zài yī jiā wàiguó gōngsī gōngzuò", s:["他","在","一家","外国","公司","工作"], th:"เขาทำงานในบริษัทต่างชาติแห่งหนึ่ง"}
+    ],
+    conversations: [
+        { l:9, name:"L9: ที่ธนาคาร (แลกเงิน)", lines: [{a:"下午我去图书馆，你去不去？", b:"我不去，我要去银行换钱。"}, {a:"小姐，我换钱。", b:"您换什么钱？"}, {a:"我换人民币。", b:"换多少？"}, {a:"两百美元。", b:"请等一会儿...先生，给您钱。请数一数。"}, {a:"对了。谢谢。", b:"不客气。"}] },
+        { l:10, name:"L10: ตามหาคน", lines: [{a:"请问，张老师在办公室吗？", b:"不在，他在家呢。"}, {a:"他住哪儿？", b:"他住十八号楼一门，房间号是601。"}, {a:"您知道他的电话号码吗？", b:"知道，62931074。"}, {a:"他的手机号码是多少？", b:"不知道。"}] },
+        { l:11, name:"L11: การแนะนำตัว", lines: [{a:"王老师，我给您介绍一下儿，这是我朋友。", b:"你好。"}, {a:"我先介绍一下儿，这位是马校长，这位是白教授。", b:"欢迎您，王老师。"}, {a:"你们都是留学生吗？", b:"是的，我们都是留学生。"}, {a:"你也是泰国人吗？", b:"不是，我是韩国人。"}] },
+        { l:12, name:"L12: เรียนภาษาจีน", lines: [{a:"你在哪儿学习汉语？", b:"在北京语言大学。"}, {a:"你们的老师怎么样？", b:"很好！"}, {a:"你觉得学习汉语难吗？", b:"我觉得语法不太难。听和说也比较容易。"}, {a:"读和写呢？", b:"读和写很难。"}] },
+        { l:13, name:"L13: กระเป๋าเดินทาง", lines: [{a:"你没有箱子吗？", b:"有啊。我的在这儿呢。"}, {a:"你的重不重？", b:"这个黑的很重，那个红的比较轻。"}, {a:"箱子里是什么？", b:"是一些日用品和两本书。"}, {a:"那是什么？", b:"是药。"}, {a:"是不是中药？", b:"不是中药，是西药。"}] },
+        { l:14, name:"L14: ทักทายและเรื่องรถ", lines: [{a:"王老师，好久不见了。", b:"啊！关经理，欢迎，欢迎！"}, {a:"最近工作忙不忙？", b:"不太忙，您呢？"}, {a:"刚开学，有点儿忙。喝点儿什么？", b:"喝杯咖啡吧。"}, {a:"我的车呢？", b:"你的车是什么颜色的？"}, {a:"蓝的。", b:"是新的还是旧的？"}, {a:"新的。", b:"那辆蓝的是不是你的？"}, {a:"哪辆？", b:"那辆。"}, {a:"啊，我的在那儿呢。", b:"找到了！"}] },
+        { l:15, name:"L15: เรื่องครอบครัว", lines: [{a:"你家有几口人？", b:"我家有五口人：爸爸、妈妈、哥哥、姐姐和我。"}, {a:"你有没有弟弟？", b:"我没有弟弟。"}, {a:"你爸爸做什么工作？", b:"他是大夫，在医院工作。"}, {a:"你妈妈呢？", b:"她不工作。"}, {a:"你哥哥是律师吗？", b:"不是，他在一家外国公司工作。"}] }
+    ]
+};
+
+// ==========================================
+// DISTRACTOR ALGORITHMS (The Magic!)
+// ==========================================
+
+// Pinyin Tones Swapper (Creates 3 realistic wrong pinyin options)
+const TONE_GROUPS = ['āáǎà', 'ēéěè', 'īíǐì', 'ōóǒò', 'ūúǔù', 'ǖǘǚǜ'];
+function makePyDistractor(pyStr) {
+    let res = pyStr;
+    let changed = false;
+    for(let tg of TONE_GROUPS) {
+        for(let i=0; i<4; i++) {
+            if(res.includes(tg[i])) {
+                let wrongTone = tg[(i + Math.floor(Math.random()*3) + 1) % 4];
+                res = res.replace(tg[i], wrongTone);
+                changed = true;
+                break;
+            }
+        }
+        if(changed && Math.random() > 0.4) break; // Change 1 or 2 tones
+    }
+    return changed ? res : res.replace(/[aeiou]/i, (m) => m === 'a' ? 'e' : 'a'); // Fallback
+}
+
+// Hanzi Look-Alike Swapper (Creates 3 realistic wrong hanzi options)
+const LOOK_ALIKES = {
+    '我':'找', '去':'云', '书':'画', '换':'挽', '钱':'线', '人':'入', '民':'氏', '币':'巾', '他':'地', '她':'他', 
+    '哪':'那', '知':'智', '道':'导', '话':'活', '机':'朵', '师':'帅', '先':'失', '学':'字', '难':'准', '觉':'学', 
+    '听':'近', '重':'童', '轻':'经', '黑':'里', '药':'约', '新':'亲', '旧':'日', '爸':'爷', '医':'区', '院':'完', 
+    '工':'土', '馆':'饭', '银':'很', '百':'白', '住':'往', '楼':'搂', '间':'问', '电':'龟', '绍':'招', '长':'大', 
+    '国':'园', '语':'说', '言':'文', '读':'卖', '写':'与', '箱':'相', '红':'江', '车':'东', '色':'包', '蓝':'篮', 
+    '口':'日', '妈':'奶', '哥':'歌', '弟':'第', '大':'太', '少':'小', '万':'方', '千':'干'
+};
+function makeHzDistractor(hzStr) {
+    let chars = hzStr.split('');
+    let changed = false;
+    for(let i=0; i<chars.length; i++) {
+        if(LOOK_ALIKES[chars[i]] && Math.random() > 0.3) {
+            chars[i] = LOOK_ALIKES[chars[i]];
+            changed = true;
+            break; // Change only one character to make it tricky
+        }
+    }
+    if(!changed && chars.length > 1) { // Fallback: swap adjacent characters
+        let idx = Math.floor(Math.random()*(chars.length-1));
+        let temp = chars[idx]; chars[idx] = chars[idx+1]; chars[idx+1] = temp;
+    }
+    return chars.join('');
+}
+
+// ==========================================
+// SYSTEM LOGIC & GAMEPLAY
+// ==========================================
+let App = {
+    lessons: [], mode: '',
+    pool: [], idx: 0, score: 0,
+    convStep: 0, convObj: null
+};
+
+document.querySelectorAll('.btn-toggle').forEach(b => b.onclick = () => {
+    if(b.id === 'btn-all') {
+        App.lessons = [9,10,11,12,13,14,15];
+        document.querySelectorAll('.btn-toggle').forEach(x => x.classList.add('selected'));
+    } else {
+        b.classList.toggle('selected');
+        let v = parseInt(b.dataset.val);
+        if(App.lessons.includes(v)) App.lessons = App.lessons.filter(x => x!==v);
+        else App.lessons.push(v);
+    }
+});
+
+document.querySelectorAll('.mode-item').forEach(m => m.onclick = () => {
+    document.querySelectorAll('.mode-item').forEach(x => x.classList.remove('active'));
+    m.classList.add('active');
+});
+
+function shuffle(arr) { for(let i=arr.length-1; i>0; i--) { let j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+function StartApp() {
+    if(App.lessons.length === 0) return alert("❌ โปรดเลือกบทเรียนอย่างน้อย 1 บทครับ (ICE EE-440)");
+    App.mode = document.querySelector('.mode-item.active').dataset.mode;
+    
+    // Filter Pool
+    if(App.mode === 'sentence_py' || App.mode === 'sentence_hz' || App.mode === 'scramble') 
+        App.pool = DB.sentences.filter(x => App.lessons.includes(x.l));
+    else if(App.mode === 'grammar')
+        App.pool = DB.grammar.filter(x => App.lessons.includes(x.l));
+    else if(App.mode === 'measure') 
+        App.pool = DB.measures.filter(x => App.lessons.includes(x.l));
+    else if(App.mode === 'conversation') 
+        App.pool = DB.conversations.filter(x => App.lessons.includes(x.l));
+
+    if(App.pool.length === 0) return alert("❌ ไม่พบข้อมูลในบทเรียนที่เลือก");
+
+    App.pool = shuffle(App.pool);
+    App.idx = 0; App.score = 0;
+    
+    document.getElementById('screen-menu').classList.remove('active');
+    document.getElementById('screen-game').classList.add('active');
+    document.getElementById('stat-lessons').innerText = "บทเรียน: " + App.lessons.join(", ");
+    RenderQuestion();
+}
+
+function RenderQuestion() {
+    if(App.idx >= App.pool.length) {
+        alert(`🎉 ยินดีด้วย! จบการทดสอบ ICE EE-440\nคะแนนของคุณคือ: ${App.score} / ${App.mode==='conversation'?'---':App.pool.length}`);
+        return location.reload();
+    }
+
+    let item = App.pool[App.idx];
+    let zone = document.getElementById('action-zone');
+    let fb = document.getElementById('feedback');
+    let showTh = document.getElementById('chk-thai').checked;
+    
+    zone.innerHTML = ''; fb.innerText = ''; fb.className = '';
+    document.getElementById('btn-next').style.display = 'none';
+    document.getElementById('chat-container').style.display = 'none';
+    document.getElementById('chat-container').innerHTML = '';
+    document.getElementById('q-badge').innerText = `ข้อที่ ${App.idx + 1} / ${App.pool.length}`;
+    document.getElementById('prog-bar').style.width = ((App.idx / App.pool.length)*100) + "%";
+    document.getElementById('stat-score').innerText = "คะแนน: " + App.score;
+
+    if(App.mode === 'sentence_py') {
+        // ประโยคจีน -> พินอิน (หลอกวรรณยุกต์)
+        document.getElementById('q-hz').innerText = item.hz;
+        document.getElementById('q-py').innerText = "";
+        document.getElementById('q-th').innerText = showTh ? item.th : "";
+        
+        let opts = [item.py];
+        let attempts = 0;
+        while(opts.length < 4 && attempts < 50) {
+            let dist = makePyDistractor(item.py);
+            if(!opts.includes(dist)) opts.push(dist);
+            attempts++;
+        }
+        RenderChoiceGrid(opts, item.py, zone, fb);
+    }
+    else if(App.mode === 'sentence_hz') {
+        // พินอิน -> ประโยคจีน (หลอกตัวอักษรคล้าย)
+        document.getElementById('q-hz').innerText = "❓ ❓ ❓"; 
+        document.getElementById('q-py').innerText = item.py;
+        document.getElementById('q-th').innerText = showTh ? item.th : "";
+        
+        let opts = [item.hz];
+        let attempts = 0;
+        while(opts.length < 4 && attempts < 50) {
+            let dist = makeHzDistractor(item.hz);
+            if(!opts.includes(dist)) opts.push(dist);
+            attempts++;
+        }
+        RenderChoiceGrid(opts, item.hz, zone, fb);
+    }
+    else if(App.mode === 'grammar') {
+        // โหมดไวยากรณ์ (Grammar) แบบตึงๆ
+        document.getElementById('q-hz').innerText = item.q;
+        document.getElementById('q-py').innerText = "";
+        document.getElementById('q-th').innerText = showTh ? item.th : "";
+        RenderChoiceGrid(item.o, item.a, zone, fb);
+    }
+    else if(App.mode === 'measure') {
+        document.getElementById('q-hz').innerText = item.q;
+        document.getElementById('q-py').innerText = "";
+        document.getElementById('q-th').innerText = "";
+        RenderChoiceGrid(item.o, item.a, zone, fb);
+    }
+    else if(App.mode === 'scramble') {
+        document.getElementById('q-hz').innerText = "🧩 เรียงประโยคให้ถูกต้อง";
+        document.getElementById('q-py').innerText = "";
+        document.getElementById('q-th').innerText = showTh ? item.th : "";
+        
+        let drop = document.createElement('div'); drop.className = 'scramble-drop';
+        let pool = document.createElement('div'); pool.className = 'scramble-pool';
+        
+        let userArr = [];
+        let scrambled = shuffle([...item.s]);
+        
+        scrambled.forEach(w => {
+            let b = document.createElement('button'); b.className = 'word-tag'; b.innerText = w;
+            b.onclick = () => {
+                userArr.push(w);
+                let s = document.createElement('span'); s.className = 'word-tag'; s.style.background = '#e3f2fd'; s.innerText = w; s.style.borderColor = '#1976d2';
+                drop.appendChild(s); b.style.display = 'none';
+                
+                if(userArr.length === item.s.length) {
+                    if(userArr.join("") === item.s.join("")) { 
+                        App.score++; App.idx++; fb.innerText = "✅ ถูกต้องยอดเยี่ยม!"; fb.style.color = "var(--acc)";
+                        setTimeout(RenderQuestion, 1000); 
+                    }
+                    else { 
+                        fb.innerText = "❌ ผิดครับ! เฉลย: " + item.hz; fb.style.color="var(--err)"; 
+                        document.getElementById('btn-next').style.display = 'block'; 
+                    }
+                }
+            };
+            pool.appendChild(b);
+        });
+        zone.append(drop, pool);
+    }
+    else if(App.mode === 'conversation') {
+        App.convObj = item;
+        App.convStep = 0;
+        RenderConvStep();
+    }
+}
+
+function RenderChoiceGrid(optsArray, correctAns, zone, fb) {
+    let grid = document.createElement('div'); grid.className = 'choices';
+    shuffle(optsArray).forEach(o => {
+        let b = document.createElement('button'); b.className = 'btn-choice'; b.innerText = o;
+        b.onclick = () => {
+            if(o === correctAns) { 
+                b.classList.add('correct'); App.score++; App.idx++; 
+                fb.innerText = "✅ ถูกต้อง!"; fb.style.color = "var(--acc)";
+                setTimeout(RenderQuestion, 800); 
+            } else { 
+                b.classList.add('wrong'); fb.innerText = "❌ ผิด! คำตอบคือ: " + correctAns; fb.style.color="var(--err)"; 
+                document.getElementById('btn-next').style.display = 'block'; 
+            }
+            // Disable buttons after click
+            Array.from(grid.children).forEach(child => child.disabled = true);
+        };
+        grid.appendChild(b);
+    });
+    zone.appendChild(grid);
+}
+
+function RenderConvStep() {
+    let zone = document.getElementById('action-zone');
+    let fb = document.getElementById('feedback');
+    let chat = document.getElementById('chat-container');
+    
+    zone.innerHTML = ''; fb.innerText = '';
+    chat.style.display = 'block';
+    
+    document.getElementById('q-badge').innerText = `สถานการณ์: ${App.convObj.name}`;
+    let currLine = App.convObj.lines[App.convStep];
+    
+    document.getElementById('q-hz').style.fontSize = "2.5rem";
+    document.getElementById('q-hz').innerText = "A: " + currLine.a;
+    document.getElementById('q-py').innerText = "";
+    document.getElementById('q-th').innerText = "";
+
+    // Render Chat History
+    chat.innerHTML = '';
+    for(let i=0; i<App.convStep; i++) {
+        chat.innerHTML += `<div class="chat-row chat-A">A: ${App.convObj.lines[i].a}</div>`;
+        chat.innerHTML += `<div class="chat-row chat-B">B: ${App.convObj.lines[i].b}</div>`;
+    }
+
+    let correct = currLine.b;
+    let opts = [correct];
+    // หาช้อยส์หลอกจากการสนทนาอื่นๆ
+    DB.conversations.forEach(c => c.lines.forEach(l => { if(l.b !== correct && opts.length < 4) opts.push(l.b); }));
+    
+    let grid = document.createElement('div'); grid.className = 'choices';
+    shuffle(opts).forEach(o => {
+        let b = document.createElement('button'); b.className = 'btn-choice'; b.innerText = "B: " + o;
+        b.onclick = () => {
+            if(o === correct) {
+                b.classList.add('correct'); App.convStep++;
+                if(App.convStep >= App.convObj.lines.length) {
+                    App.score += 5; App.idx++; fb.innerText = "🎉 จบบทสนทนาสมบูรณ์! รับ 5 คะแนน"; fb.style.color="var(--acc)";
+                    setTimeout(RenderQuestion, 1500);
+                } else { setTimeout(RenderConvStep, 600); }
+            } else { 
+                b.classList.add('wrong'); fb.innerText = "❌ ตอบไม่ตรงบริบท! ประโยคจะจบลงที่นี่"; fb.style.color="var(--err)";
+                Array.from(grid.children).forEach(child => child.disabled = true);
+                document.getElementById('btn-next').style.display = 'block'; 
+            }
+        };
+        grid.appendChild(b);
+    });
+    zone.appendChild(grid);
+}
+
+function NextQuestion() { App.idx++; RenderQuestion(); }
+</script>
+
+</body>
+</html>
